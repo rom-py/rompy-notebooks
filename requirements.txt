@@ -3,8 +3,6 @@ rompy
 rompy-xbeach
 rompy-swan
 rompy-schism
-# rompy-schism currently uses the removed pyTMD.arguments API.
-pytmd<3
 numpy
 pandas
 xarray

@@ -1,7 +1,7 @@
 """Make the tidal constituents used by the notebooks (tides/).
 
 TPXO9 v5a (Egbert and Erofeeva, https://www.tpxo.net) elevation and current
-constituents around Perth, from Oceanum Datamesh, written as a pyTMD database in
+constituents around Perth, from Oceanum Datamesh, written as a pyTMD 3 database in
 the ATLAS-netcdf format that rompy-schism reads: tides/database.json and one file
 per constituent in tides/tpxo9-perth/.
 
@@ -87,23 +87,27 @@ for con in cons:
     files["h"].append(f"tpxo9-perth/h_{c}_{name}.nc")
     files["u"].append(f"tpxo9-perth/u_{c}_{name}.nc")
 
-common = {
-    "format": "ATLAS-netcdf",
-    "grid_file": f"tpxo9-perth/grid_{name}.nc",
-    "name": "TPXO9-perth",
-    "projection": "EPSG:4326",
-    "scale": 1,
-    "reference": "https://www.tpxo.net/global",
-    "version": "v5a",
-}
+
+def group(files, units, variable):
+    return {
+        "grid_file": f"tpxo9-perth/grid_{name}.nc",
+        "model_file": files,
+        "units": units,
+        "variable": variable,
+    }
+
+
+# pyTMD 3 layout: the model at the top level, with one group per variable
 database = {
-    "elevation": {"TPXO9-perth": {**common, "model_file": files["h"], "type": "z"}},
-    "current": {
-        "TPXO9-perth": {
-            **common,
-            "model_file": {"u": files["u"], "v": files["u"]},
-            "type": ["U", "V"],
-        }
-    },
+    "TPXO9-perth": {
+        "format": "ATLAS-netcdf",
+        "name": "TPXO9-perth",
+        "projection": "EPSG:4326",
+        "reference": "https://www.tpxo.net/global",
+        "version": "v5a",
+        "z": group(files["h"], "m", "tide_ocean"),
+        "u": group(files["u"], "m^2/s", "zonal_tidal_current"),
+        "v": group(files["u"], "m^2/s", "meridional_tidal_current"),
+    }
 }
-(out / "database.json").write_text(json.dumps(database, indent=2))
+(out / "database.json").write_text(json.dumps(database, indent=2) + "\n")
